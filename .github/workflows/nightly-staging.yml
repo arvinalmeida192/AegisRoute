@@ -51,7 +51,7 @@ jobs:
       OSRM_BASE_URL: http://router.project-osrm.org
       ROUTING_PROVIDER: osrm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: actions/setup-node@v4
         with:
@@ -123,7 +123,7 @@ jobs:
       SCORING_ALLOW_STUB_FALLBACK: "true"
       E2E_LIVE_API: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
