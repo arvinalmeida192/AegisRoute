@@ -1,0 +1,12 @@
+description: Unauthorized — missing or invalid Bearer token
+content:
+  application/problem+json:
+    schema:
+      $ref: "../schemas/ProblemDetail.yaml"
+    example:
+      type: "https://aegisroute.dev/errors/unauthorized"
+      title: "Unauthorized"
+      status: 401
+      detail: "A valid Bearer token is required to access this endpoint."
+      instance: "/api/v1/alerts"
+      requestId: "req_01J8Z4EXAMPLE"

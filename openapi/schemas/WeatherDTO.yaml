@@ -1,0 +1,76 @@
+type: object
+title: WeatherDTO
+description: |
+  Normalised real-time weather data for a geographic location.
+  Sourced from OpenWeatherMap with a 5-minute cache TTL.
+
+  This DTO is intentionally provider-agnostic; the backend adapts
+  raw provider responses into this contract.
+
+required:
+  - rainfall_mm_h
+  - humidity_pct
+  - temperature_c
+  - fetched_at
+properties:
+  rainfall_mm_h:
+    type: number
+    format: double
+    minimum: 0
+    description: Current rainfall rate in millimetres per hour
+    example: 12.4
+  humidity_pct:
+    type: number
+    format: double
+    minimum: 0
+    maximum: 100
+    description: Relative humidity percentage
+    example: 87.0
+  temperature_c:
+    type: number
+    format: double
+    description: Air temperature in degrees Celsius
+    example: 31.2
+  wind_speed_kmh:
+    type: number
+    format: double
+    minimum: 0
+    nullable: true
+    description: Wind speed in kilometres per hour
+    example: 14.5
+  wind_direction_deg:
+    type: number
+    format: double
+    minimum: 0
+    exclusiveMaximum: 360
+    nullable: true
+    description: Wind direction in degrees (meteorological convention)
+    example: 225.0
+  cloud_coverage_pct:
+    type: number
+    format: double
+    minimum: 0
+    maximum: 100
+    nullable: true
+    description: Cloud coverage percentage
+    example: 90.0
+  visibility_m:
+    type: number
+    format: double
+    minimum: 0
+    nullable: true
+    description: Horizontal visibility in metres
+    example: 4000.0
+  condition:
+    type: string
+    nullable: true
+    description: Short human-readable weather description
+    example: "heavy intensity rain"
+  fetched_at:
+    type: string
+    format: date-time
+    description: UTC timestamp when weather data was fetched from the provider
+    example: "2025-07-15T08:25:00Z"
+  location:
+    $ref: "./LatLng.yaml"
+    description: Coordinate used to query weather data

@@ -1,0 +1,78 @@
+type: object
+title: RouteRequest
+description: |
+  Request payload for computing environmental routes between two points.
+
+  ## Routing Modes
+
+  | Mode        | Priority                                                |
+  |-------------|----------------------------------------------------------|
+  | `fastest`   | Shortest travel time; ignores FRS/SS                    |
+  | `flood-safe`| Minimises flood risk (FRS); deprioritises critical segments |
+  | `shaded`    | Maximises shade coverage (SS); suited for heat-risk contexts |
+  | `balanced`  | Weighted combination of time, FRS, and SS               |
+
+  ## Datetime Behaviour
+  If `datetime` is omitted, the server uses the current UTC timestamp for
+  weather and scoring context.
+
+required:
+  - origin
+  - destination
+  - mode
+properties:
+  origin:
+    $ref: "./LatLng.yaml"
+    description: Route start point
+  destination:
+    $ref: "./LatLng.yaml"
+    description: Route end point
+  mode:
+    type: string
+    enum:
+      - fastest
+      - flood-safe
+      - shaded
+      - balanced
+    description: Routing optimisation preference mode
+    example: flood-safe
+  transportProfile:
+    type: string
+    enum:
+      - walking
+      - cycling
+      - driving
+      - transit
+    default: driving
+    description: OSRM/Maps transport profile (separate from preference mode)
+  datetime:
+    type: string
+    format: date-time
+    description: |
+      ISO 8601 datetime for which to compute routes and fetch weather context.
+      Defaults to current UTC time if omitted.
+      Must not be more than 48 hours in the past.
+    example: "2025-07-15T08:30:00Z"
+  options:
+    type: object
+    description: Optional routing preferences
+    properties:
+      maxRoutes:
+        type: integer
+        minimum: 1
+        maximum: 5
+        default: 3
+        description: Maximum number of candidate routes to return
+      avoidHighways:
+        type: boolean
+        default: false
+        description: Exclude highway segments from routing candidates
+      maxFrsThreshold:
+        type: number
+        format: double
+        minimum: 0
+        maximum: 1
+        description: |
+          Exclude segments with FRS above this value.
+          Only applicable in `flood-safe` and `balanced` modes.
+        example: 0.7

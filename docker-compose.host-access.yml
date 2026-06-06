@@ -1,0 +1,13 @@
+# =============================================================
+# docker-compose.host-access.yml
+# Expose API on localhost for bare-metal Vite dev (pnpm frontend dev)
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.host-access.yml up -d api
+# =============================================================
+
+name: aegisroute
+
+services:
+  api:
+    ports:
+      - "127.0.0.1:3000:3000"

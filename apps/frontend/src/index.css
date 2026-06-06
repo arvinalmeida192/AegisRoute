@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Leaflet container must have explicit height */
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  background: #f0f2f5;
+}
+
+/* Light map attribution */
+.leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: #1f2328 !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #1f2328 !important;
+}
+
+/* Map popups — dark text on light background */
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #ffffff;
+  color: #1f2328;
+}
+
+.leaflet-popup-content {
+  color: #1f2328;
+  margin: 10px 12px;
+}
+
+.aegis-map-popup .leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Smooth polyline interactions */
+.leaflet-interactive {
+  cursor: pointer;
+}
+
+/* Custom marker styling */
+.aegis-marker {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 2px solid white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.aegis-marker-inner {
+  transform: rotate(45deg);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+}

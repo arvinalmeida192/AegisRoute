@@ -1,0 +1,9 @@
+type: object
+properties:
+  data:
+    type: object
+    additionalProperties: true
+  tenantId:
+    type: string
+    format: uuid
+    nullable: true

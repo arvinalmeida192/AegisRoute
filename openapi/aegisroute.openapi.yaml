@@ -1,0 +1,129 @@
+openapi: 3.1.0
+
+info:
+  title: AegisRoute API
+  version: 1.0.0
+  description: |
+    Context-Aware Environmental Navigation System API (SDD v1.0).
+
+    AegisRoute provides flood-aware, shade-aware, and environmentally
+    intelligent routing. It integrates real-time weather data, flood risk
+    scoring (FRS), and shade scoring (SS).
+
+    ## Authentication
+    User endpoints require a Firebase ID token in the `Authorization: Bearer` header.
+    Public endpoints (routes, weather, geocode, health) are unauthenticated.
+
+    ## Error Handling
+    Errors follow [RFC 7807 Problem Details](https://www.rfc-editor.org/rfc/rfc7807).
+
+  contact:
+    name: AegisRoute Engineering
+    url: https://aegisroute.dev
+    email: engineering@aegisroute.dev
+
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://api.aegisroute.dev/api/v1
+    description: Production
+  - url: https://staging.api.aegisroute.dev/api/v1
+    description: Staging
+  - url: http://localhost:3000/api/v1
+    description: Local Development
+
+tags:
+  - name: Routes
+    description: Route computation and retrieval
+  - name: Scores
+    description: Per-segment environmental scoring
+  - name: Weather
+    description: Real-time weather data
+  - name: Health
+    description: Service health and readiness
+  - name: WebSocket
+    description: Real-time streaming infrastructure
+
+security: []
+
+paths:
+  /routes:
+    $ref: "./paths/routes.yaml"
+
+  /routes/{id}:
+    $ref: "./paths/routes-id.yaml"
+
+  /scores/segment/{id}:
+    $ref: "./paths/scores-segment-id.yaml"
+
+  /weather:
+    $ref: "./paths/weather.yaml"
+
+  /health:
+    $ref: "./paths/health.yaml"
+
+  /ws/health:
+    $ref: "./paths/ws-health.yaml"
+
+components:
+  schemas:
+    LatLng:
+      $ref: "./schemas/LatLng.yaml"
+    RouteRequest:
+      $ref: "./schemas/RouteRequest.yaml"
+    RouteResult:
+      $ref: "./schemas/RouteResult.yaml"
+    RouteSegment:
+      $ref: "./schemas/RouteSegment.yaml"
+    FloodScore:
+      $ref: "./schemas/FloodScore.yaml"
+    ShadeScore:
+      $ref: "./schemas/ShadeScore.yaml"
+    WeatherDTO:
+      $ref: "./schemas/WeatherDTO.yaml"
+    ProblemDetail:
+      $ref: "./schemas/ProblemDetail.yaml"
+    HealthStatus:
+      $ref: "./schemas/HealthStatus.yaml"
+    StreamEvent:
+      $ref: "./schemas/StreamEvent.yaml"
+
+  responses:
+    BadRequest:
+      $ref: "./responses/BadRequest.yaml"
+    Unauthorized:
+      $ref: "./responses/Unauthorized.yaml"
+    NotFound:
+      $ref: "./responses/NotFound.yaml"
+    Conflict:
+      $ref: "./responses/Conflict.yaml"
+    UnprocessableEntity:
+      $ref: "./responses/UnprocessableEntity.yaml"
+    TooManyRequests:
+      $ref: "./responses/TooManyRequests.yaml"
+    InternalServerError:
+      $ref: "./responses/InternalServerError.yaml"
+    BadGateway:
+      $ref: "./responses/BadGateway.yaml"
+    ServiceUnavailable:
+      $ref: "./responses/ServiceUnavailable.yaml"
+
+  parameters:
+    RouteId:
+      $ref: "./parameters/RouteId.yaml"
+    SegmentId:
+      $ref: "./parameters/SegmentId.yaml"
+
+  securitySchemes:
+    BearerAuth:
+      $ref: "./security/BearerAuth.yaml"
+
+  examples:
+    RouteRequestExample:
+      $ref: "./examples/RouteRequestExample.yaml"
+    RouteResultExample:
+      $ref: "./examples/RouteResultExample.yaml"
+    ProblemDetailExample:
+      $ref: "./examples/ProblemDetailExample.yaml"

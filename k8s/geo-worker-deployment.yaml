@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegisroute-geo-worker
+  namespace: aegisroute
+  labels:
+    app: aegisroute-geo-worker
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: aegisroute-geo-worker
+  template:
+    metadata:
+      labels:
+        app: aegisroute-geo-worker
+    spec:
+      containers:
+        - name: worker
+          image: aegisroute/api:latest
+          command: ["node", "dist/workers/entry.js"]
+          env:
+            - name: START_WORKERS
+              value: "true"
+            - name: AEGIS_REGION
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['region']
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aegisroute-secrets
+                  key: database-url
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aegisroute-secrets
+                  key: redis-url
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: aegisroute-geo-worker-hpa
+  namespace: aegisroute
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: aegisroute-geo-worker
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

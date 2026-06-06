@@ -1,0 +1,119 @@
+type: object
+title: RouteResult
+description: |
+  A single computed route candidate, including per-segment scoring,
+  geometry metadata, and ranking information.
+required:
+  - id
+  - rank
+  - recommended
+  - mode
+  - duration_s
+  - distance_m
+  - segments
+  - summary
+  - computedAt
+properties:
+  id:
+    type: string
+    format: uuid
+    description: Unique route identifier
+    example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+  rank:
+    type: integer
+    minimum: 1
+    description: |
+      Route rank (1 = best for the requested mode).
+      Candidates are sorted ascending by rank.
+    example: 1
+  recommended:
+    type: boolean
+    description: |
+      True for the top-ranked route. Only one route per response has
+      `recommended: true`.
+    example: true
+  mode:
+    type: string
+    enum:
+      - fastest
+      - flood-safe
+      - shaded
+      - balanced
+    description: Routing mode used to compute this route
+  duration_s:
+    type: integer
+    description: Estimated travel duration in seconds
+    example: 1320
+  distance_m:
+    type: number
+    format: double
+    description: Total route distance in metres
+    example: 2870.5
+  segments:
+    type: array
+    description: Ordered list of route segments
+    minItems: 1
+    items:
+      $ref: "./RouteSegment.yaml"
+  summary:
+    type: object
+    description: Aggregate scoring summary for the full route
+    required:
+      - avgFrs
+      - maxFrs
+      - maxFrsTier
+      - avgSs
+      - criticalSegmentCount
+    properties:
+      avgFrs:
+        type: number
+        format: double
+        minimum: 0
+        maximum: 1
+        description: Mean FRS across all segments
+        example: 0.23
+      maxFrs:
+        type: number
+        format: double
+        minimum: 0
+        maximum: 1
+        description: Highest FRS value across all segments
+        example: 0.51
+      maxFrsTier:
+        type: string
+        enum: [low, moderate, high, critical]
+        description: FRS tier of the highest-scoring segment
+        example: moderate
+      avgSs:
+        type: number
+        format: double
+        minimum: 0
+        maximum: 1
+        description: Mean Shade Score across all segments
+        example: 0.61
+      criticalSegmentCount:
+        type: integer
+        minimum: 0
+        description: Number of segments with FRS tier = critical
+        example: 0
+  boundingBox:
+    type: object
+    description: Geographic bounding box of the route
+    required:
+      - sw
+      - ne
+    properties:
+      sw:
+        $ref: "./LatLng.yaml"
+      ne:
+        $ref: "./LatLng.yaml"
+  computedAt:
+    type: string
+    format: date-time
+    description: UTC timestamp when this route was computed
+    example: "2025-07-15T08:30:05Z"
+  expiresAt:
+    type: string
+    format: date-time
+    description: UTC timestamp after which this route result is no longer cached
+    example: "2025-07-16T08:30:05Z"

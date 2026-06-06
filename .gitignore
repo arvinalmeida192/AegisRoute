@@ -1,0 +1,85 @@
+# =============================================================
+# .gitignore — AegisRoute
+# Merged from Dev A (tooling) + Dev B (infra) — Dev A authoritative
+# =============================================================
+
+# ─── Environment secrets ────────────────────────────────────
+.env
+.env.development
+.env.staging
+.env.production
+.env.local
+.env.*.local
+apps/frontend/.env
+configs/secrets/
+*firebase-adminsdk*.json
+api keys.txt
+# Keep examples in version control
+!.env.example
+!.env.development.example
+!.env.staging.example
+
+# ─── Node ──────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ─── Build outputs ─────────────────────────────────────────
+dist/
+build/
+.next/
+out/
+.cache/
+
+# ─── Turbo ─────────────────────────────────────────────────
+.turbo/
+
+# ─── Testing ───────────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ─── Python ────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.venv/
+*.egg-info/
+.eggs/
+
+# ─── Docker local volumes ───────────────────────────────────
+docker/volumes/
+
+# ─── Logs ──────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ─── OS ────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V2
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ─── Editors ───────────────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*.orig
+
+# ─── Cache ─────────────────────────────────────────────────
+.eslintcache
+.stylelintcache
+
+# ─── Release ───────────────────────────────────────────────
+CHANGELOG.md

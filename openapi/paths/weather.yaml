@@ -1,0 +1,80 @@
+get:
+  operationId: getWeather
+  summary: Get current weather conditions for a location
+  description: |
+    Returns normalised real-time weather data for the given coordinates,
+    sourced from OpenWeatherMap (primary) with fallback to cached data.
+
+    Weather data is cached for up to 5 minutes per coordinate cluster.
+
+    **Public endpoint — no authentication required.**
+
+    **Rate limit:** 60 requests per minute per IP.
+  tags:
+    - Weather
+  parameters:
+    - name: lat
+      in: query
+      required: true
+      description: Latitude of the location (-90 to 90)
+      schema:
+        type: number
+        format: double
+        minimum: -90
+        maximum: 90
+      example: 13.0827
+    - name: lng
+      in: query
+      required: true
+      description: Longitude of the location (-180 to 180)
+      schema:
+        type: number
+        format: double
+        minimum: -180
+        maximum: 180
+      example: 80.2707
+  responses:
+    "200":
+      description: Weather data retrieved successfully
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+        X-Cache:
+          schema:
+            type: string
+            enum: [HIT, MISS]
+          description: Whether the response was served from cache
+        Cache-Control:
+          schema:
+            type: string
+          example: "public, max-age=300"
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - data
+            properties:
+              data:
+                $ref: "../schemas/WeatherDTO.yaml"
+              meta:
+                type: object
+                properties:
+                  source:
+                    type: string
+                    enum: [openweathermap, cache, fallback]
+                    description: Data source used
+                  cacheAge:
+                    type: integer
+                    description: Age of cached data in seconds (if from cache)
+    "400":
+      $ref: "../responses/BadRequest.yaml"
+    "429":
+      $ref: "../responses/TooManyRequests.yaml"
+    "500":
+      $ref: "../responses/InternalServerError.yaml"
+    "502":
+      $ref: "../responses/BadGateway.yaml"
+    "503":
+      $ref: "../responses/ServiceUnavailable.yaml"

@@ -1,0 +1,61 @@
+get:
+  operationId: getHealth
+  summary: Service health check
+  description: |
+    Returns the operational status of AegisRoute and its dependencies.
+    Used by load balancers, uptime monitors, and deployment pipelines.
+
+    A `200` response indicates the service is healthy and ready to serve traffic.
+    A `503` response indicates one or more critical dependencies are degraded.
+
+    **Public endpoint — no authentication required.**
+  tags:
+    - Health
+  responses:
+    "200":
+      description: Service is healthy
+      content:
+        application/json:
+          schema:
+            $ref: "../schemas/HealthStatus.yaml"
+          example:
+            status: healthy
+            version: "1.0.0"
+            uptime: 3600
+            dependencies:
+              database:
+                status: healthy
+                latency_ms: 4
+              redis:
+                status: healthy
+                latency_ms: 1
+              scoringSidecar:
+                status: healthy
+                latency_ms: 12
+              openweathermap:
+                status: healthy
+                latency_ms: 210
+    "503":
+      description: Service degraded or unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "../schemas/HealthStatus.yaml"
+          example:
+            status: degraded
+            version: "1.0.0"
+            uptime: 120
+            dependencies:
+              database:
+                status: healthy
+                latency_ms: 3
+              redis:
+                status: unhealthy
+                latency_ms: null
+                error: "Connection timeout"
+              scoringSidecar:
+                status: healthy
+                latency_ms: 15
+              openweathermap:
+                status: healthy
+                latency_ms: 198

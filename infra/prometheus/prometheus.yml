@@ -1,0 +1,34 @@
+# =============================================================
+# infra/prometheus/prometheus.yml
+# AegisRoute — Prometheus scrape configuration
+# =============================================================
+
+global:
+  scrape_interval:     15s
+  evaluation_interval: 15s
+  external_labels:
+    project: aegisroute
+
+scrape_configs:
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: aegisroute-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['api:3000']
+
+  - job_name: aegisroute-scoring
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['scoring:8000']
+
+  # Optional exporters — enable in docker-compose override when deployed
+  # - job_name: postgres
+  #   static_configs:
+  #     - targets: ['postgres-exporter:9187']
+  # - job_name: redis
+  #   static_configs:
+  #     - targets: ['redis-exporter:9121']

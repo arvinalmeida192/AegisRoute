@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegisroute-planetary-federation
+  namespace: aegisroute
+  labels:
+    app: aegisroute-planetary
+    tier: federation
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: aegisroute-planetary
+      tier: federation
+  template:
+    metadata:
+      labels:
+        app: aegisroute-planetary
+        tier: federation
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: aegisroute-planetary
+                topologyKey: topology.kubernetes.io/zone
+      containers:
+        - name: api
+          image: aegisroute/api:latest
+          ports:
+            - containerPort: 3001
+          env:
+            - name: AEGIS_DEPLOYMENT_TIER
+              value: planetary-federation
+            - name: START_WORKERS
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aegisroute-secrets
+                  key: database-url-global
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aegisroute-secrets
+                  key: redis-url-global
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          livenessProbe:
+            httpGet:
+              path: /api/v1/planetary/health
+              port: 3001
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 3001
+            initialDelaySeconds: 10
+            periodSeconds: 15
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: aegisroute-planetary-hpa
+  namespace: aegisroute
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: aegisroute-planetary-federation
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

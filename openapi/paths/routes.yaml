@@ -1,0 +1,86 @@
+post:
+  operationId: computeRoute
+  summary: Compute environmental routes
+  description: |
+    Computes one or more candidate routes between origin and destination,
+    ranked by the requested routing mode. Each route includes per-segment
+    Flood Risk Scores (FRS) and Shade Scores (SS).
+
+    Routes are ranked from most to least suitable for the requested mode.
+    The top-ranked route has `recommended: true`.
+
+    **Public endpoint — no authentication required.**
+
+    **Rate limit:** 60 requests per minute per IP.
+  tags:
+    - Routes
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "../schemas/RouteRequest.yaml"
+        examples:
+          flood-safe-mode:
+            $ref: "../examples/RouteRequestExample.yaml"
+  responses:
+    "201":
+      description: Routes computed successfully
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+          description: Unique request identifier for tracing
+        X-Route-Count:
+          schema:
+            type: integer
+          description: Number of candidate routes returned
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - data
+              - meta
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: "../schemas/RouteResult.yaml"
+                minItems: 1
+                maxItems: 5
+                description: Ranked list of candidate routes (best first)
+              meta:
+                type: object
+                required:
+                  - requestId
+                  - computedAt
+                  - routeCount
+                properties:
+                  requestId:
+                    type: string
+                    description: Stable ID for this computation request
+                    example: "req_01J8Z4EXAMPLE"
+                  computedAt:
+                    type: string
+                    format: date-time
+                    description: Timestamp when routes were computed
+                  routeCount:
+                    type: integer
+                    minimum: 1
+                    description: Total number of candidate routes
+          examples:
+            success:
+              $ref: "../examples/RouteResultExample.yaml"
+    "400":
+      $ref: "../responses/BadRequest.yaml"
+    "422":
+      $ref: "../responses/UnprocessableEntity.yaml"
+    "429":
+      $ref: "../responses/TooManyRequests.yaml"
+    "500":
+      $ref: "../responses/InternalServerError.yaml"
+    "502":
+      $ref: "../responses/BadGateway.yaml"
+    "503":
+      $ref: "../responses/ServiceUnavailable.yaml"

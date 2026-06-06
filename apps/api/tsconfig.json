@@ -1,0 +1,9 @@
+{
+  "extends": "../../configs/typescript/node.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src", "src/types/**/*.d.ts"],
+  "exclude": ["node_modules", "dist", "src/tests"]
+}

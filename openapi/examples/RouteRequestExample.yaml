@@ -1,0 +1,15 @@
+summary: Flood-safe route request
+description: Request for a flood-avoiding route in Chennai during monsoon conditions
+value:
+  origin:
+    lat: 13.0827
+    lng: 80.2707
+  destination:
+    lat: 13.0674
+    lng: 80.2376
+  mode: flood-safe
+  datetime: "2025-07-15T08:30:00Z"
+  options:
+    maxRoutes: 3
+    avoidHighways: false
+    maxFrsThreshold: 0.7

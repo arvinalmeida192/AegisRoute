@@ -1,0 +1,12 @@
+description: Internal Server Error — unexpected server failure
+content:
+  application/problem+json:
+    schema:
+      $ref: "../schemas/ProblemDetail.yaml"
+    example:
+      type: "https://aegisroute.dev/errors/internal-error"
+      title: "Internal Server Error"
+      status: 500
+      detail: "An unexpected error occurred. Please retry or contact support with your requestId."
+      instance: "/api/v1/routes"
+      requestId: "req_01J8Z4EXAMPLE"

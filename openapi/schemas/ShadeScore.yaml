@@ -1,0 +1,56 @@
+type: object
+title: ShadeScore
+description: |
+  Shade Score (SS) for a route segment, indicating the degree of shade
+  coverage based on tree canopy, building shadows, and overhead structures.
+
+  Higher scores indicate more shade. Useful for routing in high-heat conditions.
+
+required:
+  - value
+properties:
+  value:
+    type: number
+    format: double
+    minimum: 0
+    maximum: 1
+    description: |
+      Normalised Shade Score [0, 1].
+      - 0.00 – 0.29: Fully exposed
+      - 0.30 – 0.59: Partially shaded
+      - 0.60 – 0.79: Mostly shaded
+      - 0.80 – 1.00: Heavily shaded
+    example: 0.72
+  inputs:
+    type: object
+    nullable: true
+    description: Contributing factors used to derive the SS (informational)
+    properties:
+      canopyCoverage_pct:
+        type: number
+        format: double
+        minimum: 0
+        maximum: 100
+        description: Percentage of segment covered by tree canopy
+        example: 65.0
+      buildingShadow_pct:
+        type: number
+        format: double
+        minimum: 0
+        maximum: 100
+        description: Estimated percentage of segment covered by building shadows
+        example: 20.0
+      hasOverheadStructure:
+        type: boolean
+        description: Whether the segment is covered by a bridge, awning, or tunnel
+        example: false
+      solarAngle_deg:
+        type: number
+        format: double
+        description: Solar elevation angle at time of scoring (degrees)
+        example: 62.4
+  computedAt:
+    type: string
+    format: date-time
+    description: Timestamp when SS was computed
+    example: "2025-07-15T08:28:00Z"

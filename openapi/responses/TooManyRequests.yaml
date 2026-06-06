@@ -1,0 +1,30 @@
+description: Too Many Requests — rate limit exceeded
+headers:
+  Retry-After:
+    schema:
+      type: integer
+    description: Seconds to wait before retrying
+  X-RateLimit-Limit:
+    schema:
+      type: integer
+    description: Maximum requests allowed per window
+  X-RateLimit-Remaining:
+    schema:
+      type: integer
+    description: Requests remaining in current window
+  X-RateLimit-Reset:
+    schema:
+      type: string
+      format: date-time
+    description: Timestamp when the window resets
+content:
+  application/problem+json:
+    schema:
+      $ref: "../schemas/ProblemDetail.yaml"
+    example:
+      type: "https://aegisroute.dev/errors/rate-limit-exceeded"
+      title: "Rate Limit Exceeded"
+      status: 429
+      detail: "You have exceeded the rate limit of 60 requests per minute."
+      instance: "/api/v1/routes"
+      requestId: "req_01J8Z4EXAMPLE"

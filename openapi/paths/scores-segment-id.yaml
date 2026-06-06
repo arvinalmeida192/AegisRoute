@@ -1,0 +1,70 @@
+get:
+  operationId: getSegmentScore
+  summary: Get environmental scores for a route segment
+  description: |
+    Returns the current Flood Risk Score (FRS) and Shade Score (SS)
+    for a specific route segment, along with the weather context used
+    to derive those scores.
+
+    Scores reflect current conditions at time of request and may differ
+    from scores computed at route-planning time.
+
+    **Public endpoint — no authentication required.**
+
+    **Rate limit:** 120 requests per minute per IP.
+  tags:
+    - Scores
+  parameters:
+    - $ref: "../parameters/SegmentId.yaml"
+  responses:
+    "200":
+      description: Segment scores retrieved successfully
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+        X-Score-Computed-At:
+          schema:
+            type: string
+            format: date-time
+          description: Timestamp when scores were last computed
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - data
+            properties:
+              data:
+                type: object
+                required:
+                  - segmentId
+                  - frs
+                  - ss
+                  - weather
+                  - scoredAt
+                properties:
+                  segmentId:
+                    type: string
+                    format: uuid
+                    description: Segment identifier
+                  frs:
+                    $ref: "../schemas/FloodScore.yaml"
+                  ss:
+                    $ref: "../schemas/ShadeScore.yaml"
+                  weather:
+                    $ref: "../schemas/WeatherDTO.yaml"
+                  scoredAt:
+                    type: string
+                    format: date-time
+                    description: Timestamp when scores were computed
+    "400":
+      $ref: "../responses/BadRequest.yaml"
+    "404":
+      $ref: "../responses/NotFound.yaml"
+    "429":
+      $ref: "../responses/TooManyRequests.yaml"
+    "500":
+      $ref: "../responses/InternalServerError.yaml"
+    "502":
+      $ref: "../responses/BadGateway.yaml"

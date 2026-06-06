@@ -1,0 +1,12 @@
+description: Unprocessable Entity — valid syntax but semantic validation failure
+content:
+  application/problem+json:
+    schema:
+      $ref: "../schemas/ProblemDetail.yaml"
+    example:
+      type: "https://aegisroute.dev/errors/invalid-alert-payload"
+      title: "Invalid Alert Payload"
+      status: 422
+      detail: "frs value 0.82 does not match declared severity 'low'."
+      instance: "/api/v1/alerts"
+      requestId: "req_01J8Z4EXAMPLE"

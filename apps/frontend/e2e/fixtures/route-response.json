@@ -1,0 +1,54 @@
+{
+  "data": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "rank": 1,
+      "recommended": true,
+      "mode": "balanced",
+      "duration_s": 600,
+      "distance_m": 1200,
+      "segments": [
+        {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "sequence": 0,
+          "name": "Segment A",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [72.8777, 19.076],
+              [72.87, 19.08],
+              [72.8656, 19.0896]
+            ]
+          },
+          "length_m": 1200,
+          "bearing_deg": 45,
+          "elevation": null,
+          "frs": 75,
+          "frs_normalized": 0.75,
+          "frs_tier": "high",
+          "ss": 40,
+          "ss_normalized": 0.4
+        }
+      ],
+      "summary": {
+        "avgFrs100": 75,
+        "maxFrs100": 75,
+        "avgFrs": 0.75,
+        "maxFrs": 0.75,
+        "maxFrsTier": "high",
+        "avgSs": 0.4,
+        "criticalSegmentCount": 0
+      },
+      "computedAt": "2026-06-06T00:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "requestId": "req-e2e-fixture",
+    "computedAt": "2026-06-06T00:00:00.000Z",
+    "routeCount": 1,
+    "degraded": false,
+    "pipeline": {
+      "scoringUsedStubFallback": false
+    }
+  }
+}

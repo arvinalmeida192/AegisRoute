@@ -1,0 +1,29 @@
+# AegisRoute CODEOWNERS
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Global fallback
+* @aegisroute/dev-a
+
+# Monorepo skeleton / tooling — Dev A
+/.github/           @aegisroute/dev-a
+/configs/           @aegisroute/dev-a
+/scripts/           @aegisroute/dev-a
+/.husky/            @aegisroute/dev-a
+/docs/              @aegisroute/dev-a
+package.json        @aegisroute/dev-a
+pnpm-workspace.yaml @aegisroute/dev-a
+turbo.json          @aegisroute/dev-a
+
+# Database / infrastructure — Dev B
+# /infra/             @aegisroute/dev-b
+# /apps/api/db/       @aegisroute/dev-b
+
+# API contracts / OpenAPI — Dev C
+# /contracts/         @aegisroute/dev-c
+# /apps/api/routes/   @aegisroute/dev-c
+
+# App packages — joint ownership
+/apps/frontend/     @aegisroute/dev-a @aegisroute/dev-c
+/apps/api/          @aegisroute/dev-a @aegisroute/dev-b
+/apps/scoring/      @aegisroute/dev-a @aegisroute/dev-b
+/packages/shared-types/ @aegisroute/dev-a @aegisroute/dev-c

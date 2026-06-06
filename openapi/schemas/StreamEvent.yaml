@@ -1,0 +1,39 @@
+type: object
+required:
+  - id
+  - type
+  - channel
+  - payload
+  - timestamp
+properties:
+  id:
+    type: string
+    format: uuid
+  type:
+    type: string
+    enum:
+      - route.updated
+      - route.invalidated
+      - alert.created
+      - alert.escalated
+      - flood.detected
+      - weather.updated
+      - environmental.changed
+      - reroute.recommended
+      - incident.created
+      - prediction.updated
+  tenantId:
+    type: string
+    format: uuid
+    nullable: true
+  channel:
+    type: string
+    enum: [alerts, weather, environmental, reroutes, incidents, predictions, operations]
+  payload:
+    type: object
+    additionalProperties: true
+  timestamp:
+    type: string
+    format: date-time
+  requestId:
+    type: string

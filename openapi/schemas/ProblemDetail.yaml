@@ -1,0 +1,82 @@
+type: object
+title: ProblemDetail
+description: |
+  RFC 7807 Problem Details for HTTP APIs.
+  All AegisRoute error responses use this schema.
+
+  ## Error Type URIs
+
+  | Type URI                                              | Status | Description                      |
+  |-------------------------------------------------------|--------|----------------------------------|
+  | `/errors/invalid-coordinates`                         | 400    | lat/lng out of bounds            |
+  | `/errors/invalid-mode`                                | 400    | Unrecognised routing mode        |
+  | `/errors/malformed-timestamp`                         | 400    | Unparseable ISO 8601 datetime    |
+  | `/errors/invalid-uuid`                                | 400    | Malformed UUID path parameter    |
+  | `/errors/invalid-alert-payload`                       | 422    | Alert request failed validation  |
+  | `/errors/route-not-found`                             | 404    | Route ID not found or expired    |
+  | `/errors/segment-not-found`                           | 404    | Segment ID not found             |
+  | `/errors/alert-not-found`                             | 404    | Alert ID not found               |
+  | `/errors/duplicate-alert`                             | 409    | Alert already exists for segment |
+  | `/errors/alert-already-acknowledged`                  | 409    | Alert already acknowledged       |
+  | `/errors/unauthorized`                                | 401    | Missing or invalid token         |
+  | `/errors/rate-limit-exceeded`                         | 429    | Too many requests                |
+  | `/errors/upstream-unavailable`                        | 502    | External API unreachable         |
+  | `/errors/service-unavailable`                         | 503    | AegisRoute temporarily degraded  |
+  | `/errors/internal-error`                              | 500    | Unexpected server error          |
+
+required:
+  - type
+  - title
+  - status
+  - detail
+  - instance
+  - requestId
+properties:
+  type:
+    type: string
+    format: uri
+    description: |
+      A URI reference identifying the problem type.
+      AegisRoute types use the base `https://aegisroute.dev` prefix.
+    example: "https://aegisroute.dev/errors/invalid-coordinates"
+  title:
+    type: string
+    description: Short, human-readable summary of the problem type
+    example: "Invalid Coordinates"
+  status:
+    type: integer
+    description: HTTP status code
+    example: 400
+  detail:
+    type: string
+    description: Human-readable explanation specific to this occurrence
+    example: "origin.lat must be between -90 and 90, got: 95.3"
+  instance:
+    type: string
+    description: URI reference identifying this specific occurrence
+    example: "/api/v1/routes"
+  requestId:
+    type: string
+    description: Unique request identifier for tracing and support
+    example: "req_01J8Z4EXAMPLE"
+  errors:
+    type: array
+    nullable: true
+    description: Field-level validation errors (populated for 400/422 responses)
+    items:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          description: JSON path of the failing field
+          example: "origin.lat"
+        message:
+          type: string
+          description: Validation error description
+          example: "Must be between -90 and 90"
+        value:
+          description: The value that failed validation
+          example: 95.3

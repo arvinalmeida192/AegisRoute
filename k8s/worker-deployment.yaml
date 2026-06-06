@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegisroute-worker
+  namespace: aegisroute
+  labels:
+    app: aegisroute-worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aegisroute-worker
+  template:
+    metadata:
+      labels:
+        app: aegisroute-worker
+    spec:
+      containers:
+        - name: worker
+          image: aegisroute/api:latest
+          command: ["node", "dist/workers/entry.js"]
+          env:
+            - name: START_WORKERS
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aegisroute-secrets
+                  key: database-url
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aegisroute-secrets
+                  key: redis-url
+          resources:
+            requests:
+              cpu: 200m
+              memory: 384Mi

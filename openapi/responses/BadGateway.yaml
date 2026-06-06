@@ -1,0 +1,12 @@
+description: Bad Gateway — upstream provider returned an error or was unreachable
+content:
+  application/problem+json:
+    schema:
+      $ref: "../schemas/ProblemDetail.yaml"
+    example:
+      type: "https://aegisroute.dev/errors/upstream-unavailable"
+      title: "Upstream Unavailable"
+      status: 502
+      detail: "OpenWeatherMap API returned an error. Weather data is temporarily unavailable."
+      instance: "/api/v1/weather"
+      requestId: "req_01J8Z4EXAMPLE"

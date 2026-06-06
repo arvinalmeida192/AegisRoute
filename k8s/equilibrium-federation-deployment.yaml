@@ -1,0 +1,135 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegisroute-equilibrium-federation
+  namespace: aegisroute
+  labels:
+    app: aegisroute-planetary
+    tier: equilibrium
+    phase: "8"
+spec:
+  replicas: 6
+  selector:
+    matchLabels:
+      app: aegisroute-planetary
+      tier: equilibrium
+  template:
+    metadata:
+      labels:
+        app: aegisroute-planetary
+        tier: equilibrium
+        phase: "8"
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: aegisroute-planetary
+                topologyKey: topology.kubernetes.io/zone
+      containers:
+        - name: api
+          image: aegisroute/api:latest
+          ports:
+            - containerPort: 3001
+          env:
+            - name: AEGIS_DEPLOYMENT_TIER
+              value: equilibrium-federation
+            - name: AEGIS_PHASE
+              value: "8"
+            - name: START_WORKERS
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aegisroute-secrets
+                  key: database-url-global
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aegisroute-secrets
+                  key: redis-url-global
+          resources:
+            requests:
+              cpu: "2"
+              memory: 2Gi
+            limits:
+              cpu: "8"
+              memory: 8Gi
+          livenessProbe:
+            httpGet:
+              path: /api/v1/planetary/status
+              port: 3001
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/v1/planetary/health
+              port: 3001
+            initialDelaySeconds: 10
+            periodSeconds: 15
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: aegisroute-equilibrium-hpa
+  namespace: aegisroute
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: aegisroute-equilibrium-federation
+  minReplicas: 6
+  maxReplicas: 32
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegisroute-cognition-sync-cluster
+  namespace: aegisroute
+  labels:
+    app: aegisroute-cognition
+    tier: synchronization
+    phase: "8"
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: aegisroute-cognition
+      tier: synchronization
+  template:
+    metadata:
+      labels:
+        app: aegisroute-cognition
+        tier: synchronization
+        phase: "8"
+    spec:
+      containers:
+        - name: worker
+          image: aegisroute/api:latest
+          env:
+            - name: START_WORKERS
+              value: "true"
+            - name: WORKER_QUEUES
+              value: equilibrium-orchestration,planetary-cognition,resilience-balancing,consciousness-propagation,planetary-recovery,diplomacy-federation,ethics-validation,civilization-simulation
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aegisroute-secrets
+                  key: redis-url-global
+          resources:
+            requests:
+              cpu: "2"
+              memory: 2Gi
+            limits:
+              cpu: "8"
+              memory: 8Gi

@@ -1,0 +1,145 @@
+name: Nightly Staging Smoke
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-staging
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "20"
+  PNPM_VERSION: "9"
+
+jobs:
+  golden-path:
+    name: SDD Golden Path (real OSRM)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: aegis
+          POSTGRES_PASSWORD: aegis
+          POSTGRES_DB: aegisroute_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aegis -d aegisroute_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://aegis:aegis@localhost:5432/aegisroute_test
+      REDIS_URL: redis://localhost:6379
+      PORT: "3000"
+      NODE_ENV: development
+      MOCK_PROVIDERS: "false"
+      SCORING_ALLOW_STUB_FALLBACK: "false"
+      SCORING_SERVICE_URL: http://127.0.0.1:8000
+      OSRM_BASE_URL: http://router.project-osrm.org
+      ROUTING_PROVIDER: osrm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Apply database migrations
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          chmod +x scripts/db/migrate.sh scripts/db/import-flood-zones.sh
+          ./scripts/db/migrate.sh
+          REPLACE=true ./scripts/db/import-flood-zones.sh
+
+      - name: Start scoring sidecar
+        working-directory: apps/scoring
+        run: |
+          pip install -r requirements.txt
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8000/health && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Start API server
+        run: |
+          pnpm --filter @aegisroute/api exec tsx src/index.ts &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:3000/api/v1/health && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Run golden-path smoke script
+        run: |
+          chmod +x scripts/smoke/sdd-golden-path.sh
+          API_BASE=http://127.0.0.1:3000 SMOKE_RETRIES=2 ./scripts/smoke/sdd-golden-path.sh
+
+  e2e-live-api:
+    name: E2E Live API (optional)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: aegis
+          POSTGRES_PASSWORD: aegis
+          POSTGRES_DB: aegisroute_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aegis -d aegisroute_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://aegis:aegis@localhost:5432/aegisroute_test
+      MOCK_PROVIDERS: "true"
+      SCORING_ALLOW_STUB_FALLBACK: "true"
+      E2E_LIVE_API: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - name: Apply migrations + Mumbai flood zones
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          chmod +x scripts/db/migrate.sh scripts/db/import-flood-zones.sh
+          ./scripts/db/migrate.sh
+          REPLACE=true ./scripts/db/import-flood-zones.sh
+      - name: Run live API E2E spec
+        working-directory: apps/frontend
+        run: npx playwright test e2e/live-api.spec.ts
+        env:
+          CI: "true"
+          E2E_LIVE_API: "true"

@@ -1,0 +1,30 @@
+get:
+  tags: [WebSocket]
+  summary: WebSocket health status
+  operationId: getWebSocketHealth
+  responses:
+    '200':
+      description: WebSocket server health
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+              connections:
+                type: integer
+              clients:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    tenantId:
+                      type: string
+                      nullable: true
+                    channels:
+                      type: array
+                      items:
+                        type: string

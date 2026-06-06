@@ -1,0 +1,12 @@
+description: Conflict — resource state prevents the operation
+content:
+  application/problem+json:
+    schema:
+      $ref: "../schemas/ProblemDetail.yaml"
+    example:
+      type: "https://aegisroute.dev/errors/duplicate-alert"
+      title: "Duplicate Alert"
+      status: 409
+      detail: "An active alert already exists for this segment within the deduplication window."
+      instance: "/api/v1/alerts"
+      requestId: "req_01J8Z4EXAMPLE"

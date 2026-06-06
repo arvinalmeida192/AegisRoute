@@ -1,0 +1,57 @@
+summary: Computed route result (flood-safe, top-ranked)
+value:
+  data:
+    - id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+      rank: 1
+      recommended: true
+      mode: flood-safe
+      duration_s: 1320
+      distance_m: 2870.5
+      segments:
+        - id: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+          sequence: 0
+          name: "Anna Salai"
+          geometry:
+            type: LineString
+            coordinates:
+              - [80.2707, 13.0827]
+              - [80.2715, 13.0835]
+          length_m: 342.5
+          bearing_deg: 47.3
+          frs: 0.18
+          frs_tier: low
+          ss: 0.74
+          tags: [tree-lined, commercial]
+        - id: "c3d4e5f6-a7b8-9012-cdef-012345678902"
+          sequence: 1
+          name: "Nungambakkam High Road"
+          geometry:
+            type: LineString
+            coordinates:
+              - [80.2715, 13.0835]
+              - [80.2580, 13.0720]
+          length_m: 1240.0
+          bearing_deg: 220.1
+          frs: 0.31
+          frs_tier: moderate
+          ss: 0.61
+          tags: [residential]
+      summary:
+        avgFrs: 0.22
+        maxFrs: 0.31
+        maxFrsTier: moderate
+        avgSs: 0.68
+        criticalSegmentCount: 0
+      boundingBox:
+        sw:
+          lat: 13.0674
+          lng: 80.2376
+        ne:
+          lat: 13.0827
+          lng: 80.2707
+      computedAt: "2025-07-15T08:30:05Z"
+      expiresAt: "2025-07-16T08:30:05Z"
+  meta:
+    requestId: "req_01J8Z4EXAMPLEREQ"
+    computedAt: "2025-07-15T08:30:05Z"
+    routeCount: 3

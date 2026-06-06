@@ -1,0 +1,12 @@
+description: Not Found — resource does not exist or has expired
+content:
+  application/problem+json:
+    schema:
+      $ref: "../schemas/ProblemDetail.yaml"
+    example:
+      type: "https://aegisroute.dev/errors/route-not-found"
+      title: "Route Not Found"
+      status: 404
+      detail: "Route with ID 'a1b2c3d4-...' not found or has expired."
+      instance: "/api/v1/routes/a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+      requestId: "req_01J8Z4EXAMPLE"

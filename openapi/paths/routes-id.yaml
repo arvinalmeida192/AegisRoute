@@ -1,0 +1,38 @@
+get:
+  operationId: getRouteById
+  summary: Retrieve a computed route by ID
+  description: |
+    Returns a previously computed route, including full segment detail,
+    FRS/SS scores, and metadata.
+
+    Routes are retained for 24 hours after computation.
+
+    **Public endpoint — no authentication required.**
+  tags:
+    - Routes
+  parameters:
+    - $ref: "../parameters/RouteId.yaml"
+  responses:
+    "200":
+      description: Route found
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - data
+            properties:
+              data:
+                $ref: "../schemas/RouteResult.yaml"
+    "400":
+      $ref: "../responses/BadRequest.yaml"
+    "404":
+      $ref: "../responses/NotFound.yaml"
+    "429":
+      $ref: "../responses/TooManyRequests.yaml"
+    "500":
+      $ref: "../responses/InternalServerError.yaml"

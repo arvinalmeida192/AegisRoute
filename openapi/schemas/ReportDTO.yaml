@@ -1,0 +1,30 @@
+type: object
+required:
+  - id
+  - title
+  - reportType
+  - format
+  - status
+  - createdAt
+properties:
+  id:
+    type: string
+    format: uuid
+  tenantId:
+    type: string
+    format: uuid
+    nullable: true
+  title:
+    type: string
+  reportType:
+    type: string
+    enum: [environmental, operational, municipal, incident, custom]
+  format:
+    type: string
+    enum: [json, csv, pdf]
+  status:
+    type: string
+    enum: [pending, generating, completed, failed]
+  createdAt:
+    type: string
+    format: date-time

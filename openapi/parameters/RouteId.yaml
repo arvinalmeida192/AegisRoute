@@ -1,0 +1,10 @@
+name: id
+in: path
+required: true
+description: |
+  UUID of the route resource.
+  Routes expire after 24 hours and return 404 thereafter.
+schema:
+  type: string
+  format: uuid
+example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"

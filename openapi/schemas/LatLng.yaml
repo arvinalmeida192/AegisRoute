@@ -1,0 +1,21 @@
+type: object
+title: LatLng
+description: A geographic coordinate expressed as latitude and longitude.
+required:
+  - lat
+  - lng
+properties:
+  lat:
+    type: number
+    format: double
+    minimum: -90
+    maximum: 90
+    description: Latitude in decimal degrees (WGS-84)
+    example: 13.0827
+  lng:
+    type: number
+    format: double
+    minimum: -180
+    maximum: 180
+    description: Longitude in decimal degrees (WGS-84)
+    example: 80.2707

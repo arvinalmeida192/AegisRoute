@@ -1,0 +1,19 @@
+type: object
+required:
+  - id
+  - slug
+  - name
+properties:
+  id:
+    type: string
+    format: uuid
+  slug:
+    type: string
+  name:
+    type: string
+  regionCode:
+    type: string
+    nullable: true
+  timezone:
+    type: string
+    nullable: true

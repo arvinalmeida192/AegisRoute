@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aegisroute
+  labels:
+    app.kubernetes.io/name: aegisroute
+    app.kubernetes.io/part-of: aegisroute-platform

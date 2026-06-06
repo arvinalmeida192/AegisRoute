@@ -1,0 +1,38 @@
+type: object
+title: Pagination
+description: Pagination metadata for list responses.
+required:
+  - page
+  - limit
+  - total
+  - totalPages
+properties:
+  page:
+    type: integer
+    minimum: 1
+    description: Current page number (1-indexed)
+    example: 1
+  limit:
+    type: integer
+    minimum: 1
+    maximum: 100
+    description: Number of items per page
+    example: 20
+  total:
+    type: integer
+    minimum: 0
+    description: Total number of items matching the query
+    example: 47
+  totalPages:
+    type: integer
+    minimum: 0
+    description: Total number of pages
+    example: 3
+  hasNextPage:
+    type: boolean
+    description: Whether a next page exists
+    example: true
+  hasPrevPage:
+    type: boolean
+    description: Whether a previous page exists
+    example: false

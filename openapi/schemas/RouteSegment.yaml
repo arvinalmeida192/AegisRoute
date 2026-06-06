@@ -1,0 +1,137 @@
+type: object
+title: RouteSegment
+description: |
+  A discrete segment of a route with environmental scores and geometry metadata.
+  Segments are ordered by `sequence` within a route.
+required:
+  - id
+  - sequence
+  - length_m
+  - bearing_deg
+  - frs
+  - frs_tier
+  - ss
+properties:
+  id:
+    type: string
+    format: uuid
+    description: Unique segment identifier (stable across re-computations)
+    example: "seg_01J8Z4EXAMPLESEG"
+  sequence:
+    type: integer
+    minimum: 0
+    description: Zero-indexed position of this segment within its parent route
+    example: 0
+  name:
+    type: string
+    nullable: true
+    description: Human-readable segment name (street name, path name, etc.)
+    example: "Anna Salai"
+  geometry:
+    type: object
+    description: GeoJSON LineString geometry for this segment
+    required:
+      - type
+      - coordinates
+    properties:
+      type:
+        type: string
+        enum: [LineString]
+      coordinates:
+        type: array
+        description: Array of [longitude, latitude] coordinate pairs (GeoJSON order)
+        items:
+          type: array
+          items:
+            type: number
+          minItems: 2
+          maxItems: 2
+        example: [[80.2707, 13.0827], [80.2715, 13.0835]]
+  length_m:
+    type: number
+    format: double
+    minimum: 0
+    description: Segment length in metres
+    example: 342.5
+  bearing_deg:
+    type: number
+    format: double
+    minimum: 0
+    exclusiveMaximum: 360
+    description: |
+      Bearing of travel direction in degrees (0–359.9).
+      0 = North, 90 = East, 180 = South, 270 = West.
+    example: 47.3
+  elevation:
+    type: object
+    nullable: true
+    description: Elevation metadata for the segment (sourced from OpenTopoData)
+    properties:
+      start_m:
+        type: number
+        format: double
+        description: Elevation at segment start in metres above sea level
+      end_m:
+        type: number
+        format: double
+        description: Elevation at segment end in metres above sea level
+      delta_m:
+        type: number
+        format: double
+        description: Elevation change (end minus start); negative = downhill
+  frs:
+    type: number
+    format: double
+    minimum: 0
+    maximum: 1
+    description: |
+      Flood Risk Score (FRS) for this segment, normalised to [0, 1].
+      Higher values indicate greater flood risk.
+
+      Threshold bands:
+      - 0.00 – 0.24 → `low`
+      - 0.25 – 0.49 → `moderate`
+      - 0.50 – 0.74 → `high`
+      - 0.75 – 1.00 → `critical`
+    example: 0.31
+  frs_tier:
+    type: string
+    enum:
+      - low
+      - moderate
+      - high
+      - critical
+    description: |
+      Human-readable FRS tier derived from the `frs` score.
+
+      | Tier       | FRS Range   |
+      |------------|-------------|
+      | low        | 0.00 – 0.24 |
+      | moderate   | 0.25 – 0.49 |
+      | high       | 0.50 – 0.74 |
+      | critical   | 0.75 – 1.00 |
+    example: moderate
+  ss:
+    type: number
+    format: double
+    minimum: 0
+    maximum: 1
+    description: |
+      Shade Score (SS) for this segment, normalised to [0, 1].
+      Higher values indicate greater shade coverage.
+    example: 0.72
+  tags:
+    type: array
+    description: Optional semantic tags describing segment characteristics
+    items:
+      type: string
+      enum:
+        - underpass
+        - bridge
+        - low-lying
+        - tree-lined
+        - exposed
+        - flood-prone
+        - residential
+        - commercial
+    example: [tree-lined, residential]

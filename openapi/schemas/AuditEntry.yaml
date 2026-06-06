@@ -1,0 +1,27 @@
+type: object
+required:
+  - id
+  - actorId
+  - actionType
+  - resourceType
+  - createdAt
+properties:
+  id:
+    type: string
+    format: uuid
+  tenantId:
+    type: string
+    format: uuid
+    nullable: true
+  actorId:
+    type: string
+  actionType:
+    type: string
+  resourceType:
+    type: string
+  resourceId:
+    type: string
+    nullable: true
+  createdAt:
+    type: string
+    format: date-time

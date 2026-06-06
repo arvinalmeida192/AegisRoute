@@ -1,0 +1,502 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "20"
+  PNPM_VERSION: "9"
+
+jobs:
+  setup:
+    name: Install & Cache
+    runs-on: ubuntu-latest
+    outputs:
+      pnpm-store: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path)" >> $GITHUB_OUTPUT
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+  security:
+    name: Security checks
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ needs.setup.outputs.pnpm-store }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - name: Check tracked secrets
+        run: node scripts/check-tracked-secrets.mjs
+      - name: Audit dependencies (high severity)
+        run: pnpm audit --audit-level=high || echo "::warning::pnpm audit reported high-severity issues"
+
+  lint:
+    name: Lint
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ needs.setup.outputs.pnpm-store }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+
+  typecheck:
+    name: Typecheck
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ needs.setup.outputs.pnpm-store }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+
+  test:
+    name: Test
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ needs.setup.outputs.pnpm-store }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  build:
+    name: Build
+    needs: [lint, typecheck, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ needs.setup.outputs.pnpm-store }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+  docker-build:
+    name: Docker Build
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f docker/api.Dockerfile -t aegisroute-api:ci .
+      - name: Build scoring image
+        run: docker build -f docker/scoring.Dockerfile -t aegisroute-scoring:ci .
+      - name: Build frontend image
+        run: |
+          docker build -f docker/frontend.Dockerfile \
+            --build-arg VITE_API_BASE_URL=/api \
+            --build-arg VITE_FIREBASE_API_KEY=ci-placeholder \
+            --build-arg VITE_FIREBASE_AUTH_DOMAIN=ci-placeholder.firebaseapp.com \
+            --build-arg VITE_FIREBASE_PROJECT_ID=ci-placeholder \
+            --build-arg VITE_FIREBASE_APP_ID=ci-placeholder \
+            -t aegisroute-frontend:ci .
+
+  scoring-test:
+    name: Scoring (FRS/SS)
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install scoring dependencies
+        working-directory: apps/scoring
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]" 2>/dev/null || pip install fastapi uvicorn pydantic pytest httpx
+      - name: Run FRS/SS scoring tests
+        working-directory: apps/scoring
+        run: |
+          pytest tests/test_frs.py tests/test_ss.py tests/test_shadow_overlap.py -q
+
+  sdd-core-test:
+    name: SDD Core (API)
+    needs: setup
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: aegis
+          POSTGRES_PASSWORD: aegis
+          POSTGRES_DB: aegisroute_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aegis -d aegisroute_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://aegis:aegis@localhost:5432/aegisroute_test
+      MOCK_PROVIDERS: "true"
+      SCORING_ALLOW_STUB_FALLBACK: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - name: Apply database migrations
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          chmod +x scripts/db/migrate.sh
+          ./scripts/db/migrate.sh
+      - name: Run SDD core integration tests
+        run: pnpm --filter @aegisroute/api test -- src/tests/sdd/routes.integration.test.ts
+
+  sdd-endpoints-test:
+    name: SDD Endpoints (API)
+    needs: setup
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: aegis
+          POSTGRES_PASSWORD: aegis
+          POSTGRES_DB: aegisroute_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aegis -d aegisroute_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://aegis:aegis@localhost:5432/aegisroute_test
+      MOCK_PROVIDERS: "true"
+      SCORING_ALLOW_STUB_FALLBACK: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - name: Apply database migrations
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          chmod +x scripts/db/migrate.sh
+          ./scripts/db/migrate.sh
+      - name: Run SDD endpoint integration tests
+        run: pnpm --filter @aegisroute/api test -- src/tests/sdd/endpoints.integration.test.ts
+
+  sdd-contract-test:
+    name: SDD Contract (API)
+    needs: setup
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: aegis
+          POSTGRES_PASSWORD: aegis
+          POSTGRES_DB: aegisroute_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aegis -d aegisroute_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://aegis:aegis@localhost:5432/aegisroute_test
+      MOCK_PROVIDERS: "true"
+      SCORING_ALLOW_STUB_FALLBACK: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - name: Apply database migrations
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          chmod +x scripts/db/migrate.sh
+          ./scripts/db/migrate.sh
+      - name: Run SDD OpenAPI contract tests
+        run: pnpm --filter @aegisroute/api test -- src/tests/sdd/contract.integration.test.ts
+
+  sdd-staging-smoke:
+    name: SDD Staging Smoke
+    needs: setup
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: aegis
+          POSTGRES_PASSWORD: aegis
+          POSTGRES_DB: aegisroute_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aegis -d aegisroute_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://aegis:aegis@localhost:5432/aegisroute_test
+      REDIS_URL: redis://localhost:6379
+      MOCK_PROVIDERS: "true"
+      SCORING_ALLOW_STUB_FALLBACK: "false"
+      SCORING_SERVICE_URL: http://127.0.0.1:8000
+      RUN_STAGING_SMOKE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pnpm install --frozen-lockfile
+      - name: Apply database migrations
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          chmod +x scripts/db/migrate.sh
+          ./scripts/db/migrate.sh
+      - name: Start scoring sidecar
+        working-directory: apps/scoring
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/health; then
+              echo "Scoring sidecar ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Scoring sidecar failed to start"
+          exit 1
+      - name: Run SDD contract + staging smoke tests
+        run: |
+          pnpm --filter @aegisroute/api test -- \
+            src/tests/sdd/contract.integration.test.ts \
+            src/tests/sdd/staging.integration.test.ts
+
+  sdd-live-integration:
+    name: SDD Live Integration (Mumbai)
+    needs: setup
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: aegis
+          POSTGRES_PASSWORD: aegis
+          POSTGRES_DB: aegisroute_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aegis -d aegisroute_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://aegis:aegis@localhost:5432/aegisroute_test
+      REDIS_URL: redis://localhost:6379
+      MOCK_PROVIDERS: "false"
+      SCORING_ALLOW_STUB_FALLBACK: "false"
+      SCORING_SERVICE_URL: http://127.0.0.1:8000
+      OSRM_BASE_URL: http://router.project-osrm.org
+      ROUTING_PROVIDER: osrm
+      RUN_LIVE_INTEGRATION: "true"
+      FLOOD_ALLOW_DEMO_FIXTURE: "true"
+      NODE_ENV: development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pnpm install --frozen-lockfile
+      - name: Apply database migrations
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          chmod +x scripts/db/migrate.sh scripts/db/import-flood-zones.sh
+          ./scripts/db/migrate.sh
+          REPLACE=true ./scripts/db/import-flood-zones.sh
+      - name: Start scoring sidecar
+        working-directory: apps/scoring
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/health; then
+              echo "Scoring sidecar ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Scoring sidecar failed to start"
+          exit 1
+      - name: Run SDD live integration test
+        run: pnpm --filter @aegisroute/api test -- src/tests/sdd/live.integration.test.ts
+      - name: Route POST latency report
+        run: |
+          pnpm --filter @aegisroute/api exec tsx src/index.ts &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:3000/api/v1/health && break
+            sleep 2
+          done
+          node scripts/load-test/route-post-latency.mjs || true
+      - name: SDD concurrency load gate
+        env:
+          LOAD_WARN_ONLY: "true"
+        run: |
+          pnpm --filter @aegisroute/api exec tsx src/index.ts &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:3000/api/v1/health && break
+            sleep 2
+          done
+          CONCURRENCY=50 LOAD_WARN_ONLY=true node scripts/load-test/sdd-concurrency.mjs
+
+  e2e:
+    name: E2E (Playwright)
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        working-directory: apps/frontend
+        run: npx playwright install chromium --with-deps
+      - name: Build frontend
+        run: pnpm --filter @aegisroute/frontend build
+      - name: Run Playwright E2E
+        working-directory: apps/frontend
+        run: npx playwright test
+        env:
+          CI: "true"

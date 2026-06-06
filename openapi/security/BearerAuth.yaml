@@ -1,0 +1,45 @@
+type: http
+scheme: bearer
+bearerFormat: JWT
+description: |
+  JWT Bearer token for protected endpoints.
+
+  ## Obtaining a Token
+  Tokens are issued by the AegisRoute authority authentication service.
+  Include the token in the `Authorization` header:
+
+  ```
+  Authorization: Bearer <token>
+  ```
+
+  ## Token Claims
+  Tokens must include the following standard claims:
+  - `sub` — Subject (operator/system identifier)
+  - `iat` — Issued at timestamp
+  - `exp` — Expiry timestamp
+  - `scope` — Space-separated list of granted scopes
+
+  ## Scopes
+
+  | Scope          | Description                              |
+  |----------------|------------------------------------------|
+  | `alerts:read`  | Read alerts (list, get)                  |
+  | `alerts:write` | Create and acknowledge alerts            |
+
+  ## Protected Endpoints
+
+  | Endpoint                         | Required Scope  |
+  |----------------------------------|-----------------|
+  | `POST /alerts`                   | `alerts:write`  |
+  | `GET /alerts`                    | `alerts:read`   |
+  | `PUT /alerts/:id/acknowledge`    | `alerts:write`  |
+
+  ## Public Endpoints (no token required)
+
+  | Endpoint                         |
+  |----------------------------------|
+  | `POST /routes`                   |
+  | `GET /routes/:id`                |
+  | `GET /scores/segment/:id`        |
+  | `GET /weather`                   |
+  | `GET /health`                    |

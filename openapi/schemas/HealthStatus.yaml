@@ -1,0 +1,61 @@
+type: object
+title: HealthStatus
+description: Service health and dependency readiness status.
+required:
+  - status
+  - version
+  - uptime
+  - dependencies
+properties:
+  status:
+    type: string
+    enum: [healthy, degraded, unhealthy]
+    description: |
+      Overall service status.
+      - `healthy`: All critical dependencies available
+      - `degraded`: One or more non-critical dependencies unavailable
+      - `unhealthy`: Critical dependency unavailable (returns HTTP 503)
+    example: healthy
+  version:
+    type: string
+    description: Deployed application version (semver)
+    example: "1.0.0"
+  uptime:
+    type: integer
+    description: Process uptime in seconds
+    example: 3600
+  dependencies:
+    type: object
+    description: Status of each system dependency
+    required:
+      - database
+      - redis
+      - scoringSidecar
+      - openweathermap
+    properties:
+      database:
+        $ref: "#/$defs/DependencyStatus"
+      redis:
+        $ref: "#/$defs/DependencyStatus"
+      scoringSidecar:
+        $ref: "#/$defs/DependencyStatus"
+      openweathermap:
+        $ref: "#/$defs/DependencyStatus"
+
+$defs:
+  DependencyStatus:
+    type: object
+    required:
+      - status
+    properties:
+      status:
+        type: string
+        enum: [healthy, unhealthy, unknown]
+      latency_ms:
+        type: integer
+        nullable: true
+        description: Round-trip latency in milliseconds (null if unavailable)
+      error:
+        type: string
+        nullable: true
+        description: Error message if dependency is unhealthy

@@ -1,0 +1,21 @@
+[
+  {
+    "description": "Cache static Vite assets",
+    "expression": "(http.request.uri.path matches \"^/assets/.*\\.(js|css|woff2?|png|svg)$\")",
+    "action": "cache",
+    "action_parameters": {
+      "cache": true,
+      "edge_ttl": { "mode": "override_origin", "default": 31536000 }
+    }
+  },
+  {
+    "description": "Bypass API and WebSocket",
+    "expression": "(http.request.uri.path starts_with \"/api/\")",
+    "action": "bypass_cache"
+  },
+  {
+    "description": "Bypass SPA shell",
+    "expression": "(http.request.uri.path eq \"/\" or http.request.uri.path eq \"/index.html\")",
+    "action": "bypass_cache"
+  }
+]

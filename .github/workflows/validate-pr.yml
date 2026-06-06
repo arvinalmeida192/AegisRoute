@@ -1,0 +1,40 @@
+name: Validate PR
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  commitlint:
+    name: Commit Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "9"
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Validate commits
+        run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
+
+  branch-naming:
+    name: Branch Name
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch naming convention
+        uses: deepakputhraya/action-branch-name@13566e9a89aa58fd3b5a2d7fd1cae8b4b9c0d6c3
+        with:
+          regex: '^(main|develop|feature\/[a-z0-9._-]+|hotfix\/[a-z0-9._-]+|release\/[0-9]+\.[0-9]+\.[0-9]+)$'
+          allowed_prefixes: 'main,develop,feature,hotfix,release'
+          ignore: main,develop
+          min_length: 3
+          max_length: 80

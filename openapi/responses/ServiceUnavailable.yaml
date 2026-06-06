@@ -1,0 +1,17 @@
+description: Service Unavailable — AegisRoute is temporarily degraded or down
+headers:
+  Retry-After:
+    schema:
+      type: integer
+    description: Suggested retry delay in seconds
+content:
+  application/problem+json:
+    schema:
+      $ref: "../schemas/ProblemDetail.yaml"
+    example:
+      type: "https://aegisroute.dev/errors/service-unavailable"
+      title: "Service Unavailable"
+      status: 503
+      detail: "AegisRoute is temporarily unavailable. Please try again shortly."
+      instance: "/api/v1/routes"
+      requestId: "req_01J8Z4EXAMPLE"

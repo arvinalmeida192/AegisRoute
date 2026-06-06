@@ -1,0 +1,148 @@
+# =============================================================
+# docker-compose.dev.yml
+# AegisRoute — Development overrides
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# =============================================================
+
+name: aegisroute
+
+x-docker-db-url: &docker-db-url
+  postgresql://${POSTGRES_USER:-aegis_dev}:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/${POSTGRES_DB:-aegisroute_dev}
+
+services:
+
+  postgres:
+    # In dev, expose on a non-standard port so host tools (pgAdmin, psql) connect
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER:-aegis_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
+      POSTGRES_DB:       ${POSTGRES_DB:-aegisroute_dev}
+
+  redis:
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    command: >
+      sh -c '
+      exec redis-server --save 60 1 --loglevel warning --maxmemory 512mb --maxmemory-policy noeviction;
+      '
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      target: development
+    env_file:
+      - .env
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: *docker-db-url
+      REDIS_URL: redis://redis:6379
+      SCORING_SERVICE_URL: http://scoring:8000
+      ROUTING_ALLOW_STUB_FALLBACK: "true"
+      SCORING_ALLOW_STUB_FALLBACK: "true"
+      SHADOW_OVERLAP_SIDECAR: "false"
+      GEOCODING_ALLOW_STUB_FALLBACK: "true"
+      OSRM_BASE_URL: http://router.project-osrm.org
+      OSRM_FALLBACK_URLS: https://routing.openstreetmap.de/routed-car
+      OSRM_TIMEOUT_MS: "8000"
+    volumes:
+      - ./apps/api:/app/apps/api:delegated
+      - ./packages/shared-types:/app/packages/shared-types:delegated
+      - /app/node_modules
+      - /app/apps/api/node_modules
+    command: ["sh", "-c", "pnpm install --frozen-lockfile --filter @aegisroute/api... && pnpm --filter @aegisroute/api dev"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3001/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  scoring:
+    build:
+      context: .
+      dockerfile: docker/scoring.Dockerfile
+      target: development
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: *docker-db-url
+    volumes:
+      - ./apps/scoring:/app/apps/scoring:delegated
+    working_dir: /app/apps/scoring
+    command: ["uvicorn", "app.main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      target: development
+    env_file:
+      - .env
+    ports:
+      - "3000:3000"
+    environment:
+      VITE_API_PROXY_TARGET: http://api:3001
+    volumes:
+      - ./apps/frontend:/app/apps/frontend:delegated
+      - /app/node_modules
+      - /app/apps/frontend/node_modules
+    command: ["sh", "-c", "pnpm install --frozen-lockfile --filter @aegisroute/frontend... && pnpm --filter @aegisroute/frontend dev -- --host"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/ || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      target: development
+    command: ["pnpm", "--filter", "@aegisroute/api", "worker"]
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: *docker-db-url
+      REDIS_URL: redis://redis:6379
+      SCORING_SERVICE_URL: http://scoring:8000
+      ROUTING_ALLOW_STUB_FALLBACK: "true"
+      SCORING_ALLOW_STUB_FALLBACK: "true"
+      SHADOW_OVERLAP_SIDECAR: "false"
+    volumes:
+      - ./apps/api:/app/apps/api:delegated
+      - ./packages/shared-types:/app/packages/shared-types:delegated
+      - /app/node_modules
+      - /app/apps/api/node_modules
+
+  # Disable nginx in dev (direct Vite + API access)
+  nginx:
+    profiles:
+      - nginx
+
+  # Disable monitoring stack in dev unless explicitly needed
+  prometheus:
+    profiles:
+      - monitoring
+
+  grafana:
+    profiles:
+      - monitoring
+
+# In dev, services must be reachable via localhost from the host.
+networks:
+  db_net:
+    internal: false
+  cache_net:
+    internal: false

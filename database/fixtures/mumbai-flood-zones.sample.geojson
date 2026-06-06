@@ -1,0 +1,126 @@
+{
+  "type": "FeatureCollection",
+  "name": "mumbai-flood-zones-sample",
+  "metadata": {
+    "region": "Mumbai Metropolitan Region",
+    "source": "municipal_mumbai",
+    "note": "Sample zones for SDD pipeline validation — replace with authoritative municipal GIS"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Dadar Creek Corridor",
+        "severity": "low",
+        "source_name": "municipal_mumbai",
+        "source_ref": "MUM-FZ-001"
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [72.8400, 19.0120],
+              [72.8480, 19.0120],
+              [72.8480, 19.0180],
+              [72.8400, 19.0180],
+              [72.8400, 19.0120]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Worli Low-Lying Belt",
+        "severity": "medium",
+        "source_name": "municipal_mumbai",
+        "source_ref": "MUM-FZ-002"
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [72.8100, 19.0020],
+              [72.8200, 19.0020],
+              [72.8200, 19.0100],
+              [72.8100, 19.0100],
+              [72.8100, 19.0020]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Kurla Industrial Drainage",
+        "severity": "high",
+        "source_name": "municipal_mumbai",
+        "source_ref": "MUM-FZ-003"
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [72.8700, 19.0580],
+              [72.8820, 19.0580],
+              [72.8820, 19.0680],
+              [72.8700, 19.0680],
+              [72.8700, 19.0580]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Chembur Nala Overflow",
+        "severity": "medium",
+        "source_name": "municipal_mumbai",
+        "source_ref": "MUM-FZ-004"
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [72.8950, 19.0480],
+              [72.9050, 19.0480],
+              [72.9050, 19.0560],
+              [72.8950, 19.0560],
+              [72.8950, 19.0480]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Mumbai CST Heritage Lowland",
+        "severity": "high",
+        "source_name": "municipal_mumbai",
+        "source_ref": "MUM-FZ-005"
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [72.8320, 18.9380],
+              [72.8420, 18.9380],
+              [72.8420, 18.9460],
+              [72.8320, 18.9460],
+              [72.8320, 18.9380]
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
